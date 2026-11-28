@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tanya Ferdi - Asisten AI Pintar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Menggunakan 100dvh agar aman dari virtual keyboard di HP */
+        html, body {
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #090d16;
+            color: #f1f5f9;
+        }
+
+        /* Latar belakang ambient glow */
+        .ambient-bg {
+            background: 
+                radial-gradient(circle at 15% 15%, rgba(79, 70, 229, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(147, 51, 234, 0.14) 0%, transparent 45%),
+                #090d16;
+        }
+
+        /* Efek Glassmorphism */
+        .glass-header {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-footer {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.45);
+        }
+
+        /* Styling Markdown Bawaan di dalam Chat Bubble */
+        .md-content p {
+            margin-bottom: 0.65rem;
+            line-height: 1.65;
+        }
+        .md-content p:last-child {
+            margin-bottom: 0;
+        }
+        .md-content ul, .md-content ol {
+            margin: 0.5rem 0 0.75rem 1.25rem;
+        }
+        .md-content ul {
+            list-style-type: disc;
+        }
+        .md-content ol {
+            list-style-type: decimal;
+        }
+        .md-content li {
+            margin-bottom: 0.3rem;
+            line-height: 1.55;
+        }
+        .md-content strong {
+            font-weight: 600;
+            color: #ffffff;
+        }
+        .md-content em {
+            font-style: italic;
+            color: #cbd5e1;
+        }
+        .md-content h1, .md-content h2, .md-content h3 {
+            font-weight: 700;
+            color: #f8fafc;
+            margin-top: 0.9rem;
+            margin-bottom: 0.4rem;
+        }
+        .md-content h1 { font-size: 1.2rem; }
+        .md-content h2 { font-size: 1.1rem; }
+        .md-content h3 { font-size: 1rem; }
+
+        /* Inline Code */
+        .md-content code.inline-code {
+            background: rgba(99, 102, 241, 0.18);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            padding: 0.12rem 0.4rem;
+            border-radius: 0.375rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+        }
+
+        /* Code Block Container */
+        .code-block-wrapper {
+            margin: 0.75rem 0;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #0d1117;
+        }
+        .code-block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.4rem 0.85rem;
+            background: rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .code-block-wrapper pre {
+            margin: 0;
+            padding: 0.85rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.825rem;
+            line-height: 1.5;
+            color: #e2e8f0;
+        }
+
+        /* Animasi Titik Mengetik */
+        .typing-dot {
+            animation: typingPulse 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingPulse {
+            0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Animasi Muncul Bubble */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-bubble {
+            animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="ambient-bg flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Header Aplikasi -->
+    <header class="glass-header px-4 sm:px-6 py-3 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center gap-3">
+            <!-- Avatar Ferdi dengan Neon Glow -->
+            <div class="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-500 p-[1.5px] shadow-lg shadow-indigo-500/25">
+                <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
+                    <!-- Inline SVG Sparkles Icon -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+                    </svg>
+                </div>
+                <span id="status-dot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-slate-900 rounded-full" title="Ferdi Online"></span>
+            </div>
+
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-base sm:text-lg text-white tracking-tight">Tanya Ferdi</h1>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                        AI Pintar
+                    </span>
+                </div>
+                <p id="status-text" class="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1.5">
+                    Asisten Cerdas • Siap Bantu Kapan Saja
+                </p>
+            </div>
+        </div>
+
+        <!-- Tombol Kontrol Header (Suara TTS & Reset Chat) -->
+        <div class="flex items-center gap-2">
+            <!-- Toggle Suara TTS -->
+            <button id="tts-toggle-btn" class="p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-white/10 transition-all active:scale-95 flex items-center gap-1.5" title="Aktifkan/Matikan Suara Ferdi">
+                <svg id="tts-icon-off" class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+                <svg id="tts-icon-on" class="w-4 h-4 text-cyan-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <span class="hidden md:inline" id="tts-label">Suara: Mati</span>
+            </button>
+
+            <!-- Tombol Reset / Hapus Chat -->
+            <button id="reset-chat-btn" class="p-2 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-rose-300 bg-slate-800/60 hover:bg-rose-950/50 border border-white/10 hover:border-rose-500/30 transition-all active:scale-95 flex items-center gap-1.5" title="Hapus & Mulai Obrolan Baru">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"></path>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                </svg>
+                <span class="hidden sm:inline">Reset</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Area Percakapan Utama -->
+    <main id="chat-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 scroll-smooth">
+        <div id="messages-wrapper" class="max-w-3xl mx-auto flex flex-col gap-5 min-h-full">
+            
+            <!-- Layar Selamat Datang (Welcome Screen) -->
+            <div id="welcome-screen" class="flex flex-col items-center justify-center text-center my-auto py-6 sm:py-10">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-cyan-500 p-[2px] shadow-2xl shadow-indigo-500/20 mb-5">
+                    <div class="w-full h-full bg-slate-900 rounded-[22px] flex items-center justify-center">
+                        <svg class="w-9 h-9 sm:w-10 sm:h-10 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                            <circle cx="12" cy="5" r="2"></circle>
+                            <path d="M12 7v4"></path>
+                            <line x1="8" y1="16" x2="8" y2="16"></line>
+                            <line x1="16" y1="16" x2="16" y2="16"></line>
+                        </svg>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2.5 tracking-tight">
+                    Halo! Ada yang bisa <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">Ferdi</span> bantu?
+                </h2>
+                <p class="text-slate-400 max-w-md text-xs sm:text-sm mb-8 leading-relaxed">
+                    Saya asisten AI pribadi kamu. Mau tanya soal coding, cari ide kreatif, rangkum materi belajar, atau sekadar ngobrol santai—gas langsung ketik aja!
+                </p>
+
+                <!-- 4 Chip Pertanyaan Cepat -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl text-left">
+                    <button type="button" class="quick-chip glass-panel hover:bg-slate-800/80 hover:border-indigo-500/40 p-3.5 sm:p-4 rounded-2xl transition-all duration-200 flex items-start gap-3 group active:scale-[0.98]" data-prompt="Bantu buatkan kode fungsi JavaScript untuk memvalidasi format email dan nomor HP Indonesia beserta penjelasannya.">
+                        <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/20 group-hover:scale-105 transition-transform shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-xs sm:text-sm text-slate-100 group-hover:text-indigo-300 transition-colors">Bantu Ngoding JS</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1">Buat fungsi validasi email & nomor HP</p>
+                        </div>
+                    </button>
+
+                    <button type="button" class="quick-chip glass-panel hover:bg-slate-800/80 hover:border-purple-500/40 p-3.5 sm:p-4 rounded-2xl transition-all duration-200 flex items-start gap-3 group active:scale-[0.98]" data-prompt="Kasih 5 ide konten kreatif dan anti-mainstream buat TikTok atau Reels tentang produktivitas anak muda.">
+                        <div class="p-2 rounded-xl bg-purple-500/15 text-purple-400 border border-purple-500/20 group-hover:scale-105 transition-transform shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-xs sm:text-sm text-slate-100 group-hover:text-purple-300 transition-colors">Cari Ide Kreatif</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1">5 ide konten TikTok & Reels produktif</p>
+                        </div>
+                    </button>
+
+                    <button type="button" class="quick-chip glass-panel hover:bg-slate-800/80 hover:border-cyan-500/40 p-3.5 sm:p-4 rounded-2xl transition-all duration-200 flex items-start gap-3 group active:scale-[0.98]" data-prompt="Jelaskan cara kerja API (Application Programming Interface) pakai analogi restoran biar gampang dipahami pemula.">
+                        <div class="p-2 rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/20 group-hover:scale-105 transition-transform shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-xs sm:text-sm text-slate-100 group-hover:text-cyan-300 transition-colors">Belajar Konsep Baru</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1">Cara kerja API dengan analogi sederhana</p>
+                        </div>
+                    </button>
+
+                    <button type="button" class="quick-chip glass-panel hover:bg-slate-800/80 hover:border-emerald-500/40 p-3.5 sm:p-4 rounded-2xl transition-all duration-200 flex items-start gap-3 group active:scale-[0.98]" data-prompt="Lagi butuh motivasi singkat dan saran praktis biar nggak gampang prokrastinasi saat ngerjain tugas. Gimana tipsnya Fer?">
+                        <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 group-hover:scale-105 transition-transform shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-xs sm:text-sm text-slate-100 group-hover:text-emerald-300 transition-colors">Ngobrol & Tips Fokus</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1">Cara ampuh lawan rasa malas nugas</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800/95 text-slate-100 border border-white/15 text-xs px-4 py-2 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50 backdrop-blur-md">
+        Notifikasi
+    </div>
+
+    <!-- Area Input Pesan -->
+    <footer class="glass-footer px-3 sm:px-6 py-3 shrink-0 z-20">
+        <div class="max-w-3xl mx-auto">
+            <form id="chat-form" class="flex items-end gap-2 bg-slate-900/90 border border-white/10 focus-within:border-indigo-500/60 focus-within:ring-2 focus-within:ring-indigo-500/20 rounded-2xl p-1.5 sm:p-2 transition-all">
+                <textarea 
+                    id="user-input" 
+                    rows="1" 
+                    placeholder="Tanya apa aja ke Ferdi..." 
+                    class="w-full max-h-32 bg-transparent border-0 focus:outline-none focus:ring-0 resize-none py-2 px-3 text-sm text-slate-100 placeholder-slate-500 leading-relaxed"
+                ></textarea>
+                <button 
+                    type="submit" 
+                    id="send-btn" 
+                    disabled
+                    class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-white flex items-center justify-center transition-all shadow-md shadow-indigo-600/20 active:scale-95"
+                    title="Kirim Pesan"
+                >
+                    <svg class="w-4 h-4 translate-x-[1px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * Konfigurasi Gemini API (Environment Canvas otomatis menyuntikkan apiKey saat runtime)
+         */
+        const apiKey = "";
+        const MODEL_NAME = "gemini-3-flash-preview";
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+
+        const SYSTEM_INSTRUCTION = `Kamu adalah Ferdi, asisten AI pintar asal Indonesia yang asik, santai, cerdas, hangat, dan solutif. 
+Gunakan bahasa Indonesia sehari-hari yang natural, ramah, dan mudah dipahami (seperti teman tongkrongan yang jago teknologi dan berwawasan luas). 
+Gunakan format Markdown seperlunya (seperti **bold**, list poin, atau blok kode \`\`\`) agar jawaban terstruktur dan enak dibaca.`;
+
+        // State Aplikasi
+        let chatHistory = [];
+        let isGenerating = false;
+        let isTtsEnabled = false;
+
+        // Referensi DOM
+        const chatContainer = document.getElementById('chat-container');
+        const messagesWrapper = document.getElementById('messages-wrapper');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const resetChatBtn = document.getElementById('reset-chat-btn');
+        const ttsToggleBtn = document.getElementById('tts-toggle-btn');
+        const ttsIconOff = document.getElementById('tts-icon-off');
+        const ttsIconOn = document.getElementById('tts-icon-on');
+        const ttsLabel = document.getElementById('tts-label');
+        const quickChips = document.querySelectorAll('.quick-chip');
+        const toastEl = document.getElementById('toast');
+
+        /**
+         * Menampilkan notifikasi toast singkat
+         */
+        let toastTimeout;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        /**
+         * Escape HTML untuk mencegah XSS
+         */
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        /**
+         * Parser Markdown Ringan Bawaan (100% Vanilla JS tanpa library eksternal)
+         * Mendukung: Code blocks (```), Inline code (`), Bold (**), Italic (*), Headings (#), dan Bullet/Numbered Lists
+         */
+        function parseSimpleMarkdown(rawText) {
+            const codeBlocks = [];
+            // 1. Amankan blok kode terlebih dahulu
+            let processed = rawText.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
+                const index = codeBlocks.length;
+                const safeLang = escapeHtml(lang || 'kode');
+                const safeCode = escapeHtml(code.replace(/\n$/, ''));
+                codeBlocks.push(`
+                    <div class="code-block-wrapper">
+                        <div class="code-block-header">
+                            <span>${safeLang}</span>
+                            <button type="button" class="copy-code-btn hover:text-white flex items-center gap-1 transition-colors" data-code="${encodeURIComponent(code.replace(/\n$/, ''))}">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                <span>Salin</span>
+                            </button>
+                        </div>
+                        <pre><code>${safeCode}</code></pre>
+                    </div>
+                `);
+                return `___CODE_BLOCK_${index}___`;
+            });
+
+            // 2. Escape HTML sisa teks
+            processed = escapeHtml(processed);
+
+            // 3. Inline code (`...`)
+            processed = processed.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+
+            // 4. Bold (**...**) dan Italic (*...*)
+            processed = processed.replace(/\*\*([^\*\n]+)\*\*/g, '<strong>$1</strong>');
+            processed = processed.replace(/\*([^\*\n]+)\*/g, '<em>$1</em>');
+
+            // 5. Proses baris demi baris untuk Headings, Lists, dan Paragraf
+            const lines = processed.split('\n');
+            let htmlOutput = '';
+            let inUl = false;
+            let inOl = false;
+
+            const closeLists = () => {
+                if (inUl) { htmlOutput += '</ul>'; inUl = false; }
+                if (inOl) { htmlOutput += '</ol>'; inOl = false; }
+            };
+
+            for (let line of lines) {
+                const trimmed = line.trim();
+
+                if (trimmed.startsWith('___CODE_BLOCK_')) {
+                    closeLists();
+                    htmlOutput += trimmed;
+                    continue;
+                }
+
+                // Headings
+                if (trimmed.startsWith('### ')) {
+                    closeLists();
+                    htmlOutput += `<h3>${trimmed.slice(4)}</h3>`;
+                } else if (trimmed.startsWith('## ')) {
+                    closeLists();
+                    htmlOutput += `<h2>${trimmed.slice(3)}</h2>`;
+                } else if (trimmed.startsWith('# ')) {
+                    closeLists();
+                    htmlOutput += `<h1>${trimmed.slice(2)}</h1>`;
+                } 
+                // Unordered List (- atau *)
+                else if (/^[-*]\s+/.test(trimmed)) {
+                    if (inOl) { htmlOutput += '</ol>'; inOl = false; }
+                    if (!inUl) { htmlOutput += '<ul>'; inUl = true; }
+                    htmlOutput += `<li>${trimmed.replace(/^[-*]\s+/, '')}</li>`;
+                } 
+                // Ordered List (1. 2. dll)
+                else if (/^\d+\.\s+/.test(trimmed)) {
+                    if (inUl) { htmlOutput += '</ul>'; inUl = false; }
+                    if (!inOl) { htmlOutput += '<ol>'; inOl = true; }
+                    htmlOutput += `<li>${trimmed.replace(/^\d+\.\s+/, '')}</li>`;
+                } 
+                // Baris kosong
+                else if (trimmed === '') {
+                    closeLists();
+                } 
+                // Paragraf biasa
+                else {
+                    closeLists();
+                    htmlOutput += `<p>${line}</p>`;
+                }
+            }
+            closeLists();
+
+            // 6. Kembalikan blok kode
+            codeBlocks.forEach((blockHtml, idx) => {
+                htmlOutput = htmlOutput.replace(`___CODE_BLOCK_${idx}___`, blockHtml);
+            });
+
+            return htmlOutput || `<p>${escapeHtml(rawText)}</p>`;
+        }
+
+        /**
+         * Fitur Text-to-Speech (Suara Bahasa Indonesia bawaan browser)
+         */
+        function speakText(text) {
+            if (!isTtsEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            // Bersihkan simbol markdown agar dibaca natural
+            const cleanText = text
+                .replace(/```[\s\S]*?```/g, ' berikut adalah contoh kodenya. ')
+                .replace(/[*#`_~]/g, '');
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'id-ID';
+            utterance.rate = 1.05;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        ttsToggleBtn.addEventListener('click', () => {
+            isTtsEnabled = !isTtsEnabled;
+            if (isTtsEnabled) {
+                ttsIconOff.classList.add('hidden');
+                ttsIconOn.classList.remove('hidden');
+                ttsLabel.textContent = 'Suara: Aktif';
+                ttsToggleBtn.classList.add('border-cyan-500/40', 'bg-cyan-950/30');
+                showToast('Suara Ferdi diaktifkan');
+            } else {
+                ttsIconOn.classList.add('hidden');
+                ttsIconOff.classList.remove('hidden');
+                ttsLabel.textContent = 'Suara: Mati';
+                ttsToggleBtn.classList.remove('border-cyan-500/40', 'bg-cyan-950/30');
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                showToast('Suara Ferdi dimatikan');
+            }
+        });
+
+        /**
+         * Fallback Cerdas Lokal (Jika API gagal/offline/limit, aplikasi tetap interaktif)
+         */
+        function generateLocalFallback(query) {
+            const q = query.toLowerCase();
+            if (q.includes('halo') || q.includes('hai') || q.includes('pagi') || q.includes('siang') || q.includes('malam')) {
+                return "Halo juga! 👋 Kebetulan koneksi ke server cloud lagi agak tersendat, tapi **Ferdi Mode Lokal** tetap siap nemenin kamu ngobrol. Ada yang bisa dibantu?";
+            }
+            if (q.includes('kode') || q.includes('javascript') || q.includes('validasi') || q.includes('coding')) {
+                return "Ini contoh fungsi validasi email & nomor HP Indonesia dalam JavaScript yang bisa langsung kamu pakai:\n\n```javascript\nfunction validasiKontak(email, noHp) {\n  const regexEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n  const regexHp = /^(\\+62|62|0)8[1-9][0-9]{6,10}$/;\n  \n  return {\n    emailValid: regexEmail.test(email),\n    hpValid: regexHp.test(noHp)\n  };\n}\n\nconsole.log(validasiKontak('ferdi@contoh.id', '081234567890'));\n```\n\n*(Catatan: Jawaban ini dihasilkan oleh mode cadangan lokal karena koneksi API sedang terganggu).*";
+            }
+            if (q.includes('api') || q.includes('restoran')) {
+                return "Bayangkan **API** itu seperti **pelayan di restoran**:\n\n- **Kamu (Client)** duduk di meja dan melihat menu.\n- **Dapur (Server)** adalah tempat makanan dimasak dan data disimpan.\n- **Pelayan (API)** yang mencatat pesananmu, membawanya ke dapur, lalu mengantarkan makanan yang sudah jadi ke mejamu.\n\nSimpelnya, API adalah jembatan penghubung antar aplikasi agar bisa saling bertukar data dengan aman!";
+            }
+            return `Pertanyaan yang menarik tentang *"${query}"*! Saat ini koneksi ke server AI utama sedang mengalami gangguan sementara, namun sistem **Tanya Ferdi** tetap berjalan normal. Silakan coba kirim ulang pertanyaanmu beberapa saat lagi ya!`;
+        }
+
+        /**
+         * Panggil Gemini API dengan Exponential Backoff & Error Handling yang Tangguh
+         */
+        async function askFerdiAI(userMessage) {
+            chatHistory.push({
+                role: "user",
+                parts: [{ text: userMessage }]
+            });
+
+            const payload = {
+                contents: chatHistory,
+                systemInstruction: {
+                    parts: [{ text: SYSTEM_INSTRUCTION }]
+                },
+                generationConfig: {
+                    temperature: 0.75,
+                    maxOutputTokens: 2048
+                }
+            };
+
+            const backoffDelays = [1000, 2000, 4000];
+            let lastError = null;
+
+            for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        throw new Error(errData?.error?.message || `HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (!replyText) {
+                        throw new Error("Respons kosong dari model AI.");
+                    }
+
+                    chatHistory.push({
+                        role: "model",
+                        parts: [{ text: replyText }]
+                    });
+
+                    return { text: replyText, isFallback: false };
+
+                } catch (err) {
+                    lastError = err;
+                    if (attempt < backoffDelays.length) {
+                        await new Promise(res => setTimeout(res, backoffDelays[attempt]));
+                    }
+                }
+            }
+
+            // Jika semua percobaan gagal, gunakan fallback lokal agar user tidak stuck
+            chatHistory.pop(); // Hapus pesan terakhir dari history API agar tidak korup
+            const fallbackReply = generateLocalFallback(userMessage);
+            return {
+                text: fallbackReply,
+                isFallback: true,
+                errorDetail: lastError ? lastError.message : "Koneksi terputus"
+            };
+        }
+
+        /**
+         * Helper Salin Teks ke Clipboard (Aman di dalam iframe)
+         */
+        function copyToClipboard(text, btnElement, originalLabel = "Salin") {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                if (btnElement) {
+                    const labelSpan = btnElement.querySelector('span');
+                    if (labelSpan) {
+                        labelSpan.textContent = 'Tersalin!';
+                        setTimeout(() => { labelSpan.textContent = originalLabel; }, 1800);
+                    }
+                }
+                showToast('Teks berhasil disalin!');
+            } catch (e) {
+                showToast('Gagal menyalin teks');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * Tambahkan Bubble Chat ke Layar
+         */
+        function renderMessageBubble(role, text, meta = {}) {
+            if (welcomeScreen.style.display !== 'none') {
+                welcomeScreen.style.display = 'none';
+            }
+
+            const row = document.createElement('div');
+            row.className = `chat-row flex w-full animate-bubble ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            if (role === 'user') {
+                row.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] bg-gradient-to-br from-indigo-600 to-purple-600 text-white px-4 py-3 rounded-2xl rounded-tr-sm shadow-lg shadow-indigo-950/40 text-sm leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(text)}</div>
+                `;
+            } else {
+                const formattedHtml = parseSimpleMarkdown(text);
+                const warningBadge = meta.isFallback 
+                    ? `<div class="mb-2.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[11px] flex items-center gap-1.5">
+                        <span>⚠️ Info Koneksi (${escapeHtml(meta.errorDetail || 'Offline')}): Menggunakan respons cadangan lokal.</span>
+                       </div>` 
+                    : '';
+
+                row.innerHTML = `
+                    <div class="flex items-start gap-2.5 sm:gap-3 max-w-[92%] sm:max-w-[85%]">
+                        <div class="shrink-0 w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 p-[1px] mt-0.5 shadow-md">
+                            <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center text-indigo-400 font-bold text-xs">
+                                F
+                            </div>
+                        </div>
+                        <div class="flex-1 glass-panel px-4 py-3.5 rounded-2xl rounded-tl-sm shadow-md text-sm text-slate-200 overflow-hidden">
+                            ${warningBadge}
+                            <div class="md-content break-words">${formattedHtml}</div>
+                            <div class="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-end gap-3">
+                                <button type="button" class="copy-msg-btn text-[11px] text-slate-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                    <span>Salin Jawaban</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Event salin seluruh jawaban
+                const copyMsgBtn = row.querySelector('.copy-msg-btn');
+                copyMsgBtn.addEventListener('click', () => {
+                    copyToClipboard(text, copyMsgBtn, 'Salin Jawaban');
+                });
+
+                // Event salin tiap blok kode
+                const copyCodeBtns = row.querySelectorAll('.copy-code-btn');
+                copyCodeBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const rawCode = decodeURIComponent(btn.getAttribute('data-code'));
+                        copyToClipboard(rawCode, btn, 'Salin');
+                    });
+                });
+            }
+
+            messagesWrapper.appendChild(row);
+            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+        }
+
+        /**
+         * Indikator Loading (Typing Indicator)
+         */
+        function showTypingIndicator() {
+            const indicator = document.createElement('div');
+            indicator.id = 'typing-indicator';
+            indicator.className = 'chat-row flex w-full justify-start animate-bubble';
+            indicator.innerHTML = `
+                <div class="flex items-start gap-2.5 sm:gap-3">
+                    <div class="shrink-0 w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 p-[1px] mt-0.5">
+                        <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center text-indigo-400 font-bold text-xs">
+                            F
+                        </div>
+                    </div>
+                    <div class="glass-panel px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-2">
+                        <span class="text-xs text-slate-400">Ferdi sedang mengetik</span>
+                        <div class="flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full typing-dot"></span>
+                            <span class="w-1.5 h-1.5 bg-purple-400 rounded-full typing-dot"></span>
+                            <span class="w-1.5 h-1.5 bg-cyan-400 rounded-full typing-dot"></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            messagesWrapper.appendChild(indicator);
+            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        /**
+         * Pengaturan Input Textarea & Pengiriman Pesan
+         */
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 128) + 'px';
+            sendBtn.disabled = this.value.trim().length === 0 || isGenerating;
+        });
+
+        userInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!sendBtn.disabled) {
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            }
+        });
+
+        async function handleSendMessage(messageText) {
+            const trimmed = messageText.trim();
+            if (!trimmed || isGenerating) return;
+
+            isGenerating = true;
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            sendBtn.disabled = true;
+
+            renderMessageBubble('user', trimmed);
+            showTypingIndicator();
+
+            try {
+                const result = await askFerdiAI(trimmed);
+                hideTypingIndicator();
+                renderMessageBubble('model', result.text, {
+                    isFallback: result.isFallback,
+                    errorDetail: result.errorDetail
+                });
+                speakText(result.text);
+            } catch (err) {
+                hideTypingIndicator();
+                renderMessageBubble('model', "Waduh, terjadi kendala tak terduga saat memproses pesanmu. Coba klik Reset atau kirim ulang pertanyaanmu ya!");
+            } finally {
+                isGenerating = false;
+                sendBtn.disabled = userInput.value.trim().length === 0;
+                userInput.focus();
+            }
+        }
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            handleSendMessage(userInput.value);
+        });
+
+        // Klik 4 Chip Pertanyaan Cepat
+        quickChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                const promptText = chip.getAttribute('data-prompt');
+                if (promptText) handleSendMessage(promptText);
+            });
+        });
+
+        // Tombol Reset Obrolan
+        resetChatBtn.addEventListener('click', () => {
+            if (isGenerating) {
+                showToast('Tunggu sebentar hingga Ferdi selesai menjawab ya!');
+                return;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            chatHistory = [];
+            document.querySelectorAll('.chat-row').forEach(el => el.remove());
+            welcomeScreen.style.display = 'flex';
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            sendBtn.disabled = true;
+            showToast('Obrolan berhasil di-reset');
+        });
+    </script>
+</body>
+</html>
